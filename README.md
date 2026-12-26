@@ -11,7 +11,7 @@ Kenar loads Latin Modern Roman Regular, Bold and Italic from its bundle without 
 ## Get started
 
 1. Quit trackpad.pro. Kenar suspends **Active** mode while the other app is running to avoid processing gestures twice.
-2. Click the trackpad icon in the menu bar. Kenar starts in **Practice** every time. Drag the handles on the panel to try the sample levels.
+2. Click the trackpad icon in the menu bar. Kenar starts in **Practice** on first use and remembers your last choice of **Off**, **Practice** or **Active** across launches. In Practice, drag the handles on the panel to try the sample levels.
 3. For physical gestures, leave cursor and click protection on. If prompted, enable Kenar under **System Settings → Privacy & Security → Accessibility**. On a German Mac, look for **Datenschutz & Sicherheit → Bedienungshilfen**. Check the shield in the panel.
 4. Rest one finger on the **right edge** without clicking. Slide up to raise the sample volume or down to lower it. Try the **left edge** for display brightness. The starting position never sets the level.
 5. Choose **Active**. Park the pointer over an empty part of the panel. Make a short right-edge swipe and check that the volume changes while the pointer stays still. Lift your finger, then move from the centre to resume normal pointing.
@@ -38,7 +38,7 @@ Turning protection off under **Settings → General** leaves only level adjustme
 
 ## Smart Timeline
 
-Connect the browser you use, then choose **Active** and bring the video tab to the front. Keep cursor and click protection on. Pausing gestures or selecting **Off** stops video control. The demo in **Video** works without a browser connection.
+Connect the browser you use, then choose **Active** and bring the video tab to the front. Keep cursor and click protection on. Pausing gestures or selecting **Off** stops video control. The demo in **Video** works without a browser connection. While editing a layout, video control pauses. Choose **Back** or close the settings window to resume it.
 
 **Wait for Kenar’s menu bar icon to change from a trackpad to a play symbol before swiping.** Hover over it to confirm the active edge. Smart Timeline temporarily uses the **Bottom** edge, or **Top** if you select it in **Video**. Your saved profiles stay intact. If the play symbol is missing, avoid swiping. The usual assignment, such as **Clipboard**, may run instead.
 

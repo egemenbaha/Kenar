@@ -152,10 +152,47 @@ struct SessionChecks {
         precondition(Rewrite.replacement(for: "a", reply: " \t\n") == nil)
         precondition(Rewrite.replacement(for: "a", reply: String(repeating: "a", count: 6001)) == nil)
         print("PASS · migration, relaunch, precision, v5 layout, preview dispatch, rewrite boundaries")
+        checkSessionLifecycle()
+        print("PASS · remembered mode, restored input startup, closing Settings and returning to video")
         checkProfiles()
         print("PASS · v6 profile migration, practice focus, editing, exclusions, reset and persistence")
         checkHaptics()
         print("PASS · haptic delivery, clamping, indicator independence and opt-out across relaunch")
+    }
+
+    @MainActor private static func checkSessionLifecycle() {
+        let store = SettingsStore()
+        store.values["timeline.edge"] = "top"
+        store.values["timeline.safari"] = true
+        let first = Session(defaults: store)
+        precondition(first.mode == .practice)
+        // Sleeping allows restart requests without starting a hardware stream.
+        first.setSleeping(true)
+        first.setMode(.live)
+        let restored = Session(defaults: store)
+        precondition(restored.mode == .live && !restored.connected)
+        restored.setSleeping(true)
+        let before = restored.generation
+        restored.setVisible(true)
+        precondition(restored.generation > before, "Restored Active needs to start the input stream")
+        let generation = restored.generation
+        restored.beginEditing(nil)
+        precondition(restored.editing)
+        restored.setChoosingApplication(true)
+        restored.setVisible(false)
+        precondition(!restored.editing && !restored.previewPinned && restored.mode == .live)
+        precondition(restored.generation == generation, "Closing Settings must keep the active stream")
+        precondition(restored.video.safari && restored.video.side == .top)
+        restored.openVideo()
+        precondition(restored.videoPanelOpen, "Hidden editors must not block video")
+        restored.setVisible(false)
+        precondition(!restored.videoPanelOpen && !restored.editing)
+        restored.setMode(.paused)
+        precondition(Session(defaults: store).mode == .paused)
+        restored.setMode(.practice)
+        precondition(Session(defaults: store).mode == .practice)
+        store.values["gestureMode.v1"] = 999
+        precondition(Session(defaults: store).mode == .practice && Session.listening == nil)
     }
 
     @MainActor private static func checkHaptics() {

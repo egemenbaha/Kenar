@@ -31,7 +31,8 @@ private func captureForce(_ token: UInt64, _ value: Float, _ time: Double) {
     static weak var listening: Session?
     private(set) var generation: UInt64 = 0
 
-    @Published private(set) var mode: Mode = .practice
+    private static let modeKey = "gestureMode.v1"
+    @Published private(set) var mode: Mode
     @Published private(set) var connected = false
     @Published private(set) var receivedContact = false
     @Published private(set) var conflict = false
@@ -162,6 +163,7 @@ private func captureForce(_ token: UInt64, _ value: Float, _ time: Double) {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        mode = (defaults.object(forKey: Self.modeKey) as? Int).flatMap(Mode.init(rawValue:)) ?? .practice
         video = VideoControl(defaults: defaults)
         feel = Feel(values: defaults.dictionary(forKey: "feel.v5") ?? [:])
         defaults.register(defaults: ["edgeProtection": true, "showHUD": true])
@@ -492,14 +494,22 @@ private func captureForce(_ token: UInt64, _ value: Float, _ time: Double) {
         suspended = false
         previewPinned = false
         mode = next
+        defaults.set(next.rawValue, forKey: Self.modeKey)
         restart()
     }
 
     func setVisible(_ shown: Bool) {
         let changed = shown != visible
         visible = shown
-        if !shown { closeScale(); closeVideo() }
-        if mode == .practice && changed { restart() }
+        if !shown {
+            closeScale()
+            closeVideo()
+            if choosingApp { setChoosingApplication(false) }
+            if editing { endEditing() }
+        }
+        // Restoring Active bypasses setMode. Start input on first show, but
+        // leave a running stream alone when the window closes or reopens.
+        if changed && (mode == .practice || (shown && mode == .live && !connected)) { restart() }
         else if shown { refresh() }
     }
 
