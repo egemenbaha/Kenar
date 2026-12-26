@@ -26,7 +26,7 @@ Right-click the menu bar icon to stop, resume or quit. Hover over it to see the 
 
 ## Cursor and click protection
 
-Protection starts on the first eligible touch, before the movement threshold. Kenar holds the pointer at its starting position and blocks new button presses with their matching drags and releases. An existing drag continues. A second finger or a swipe away from the edge cancels the gesture. An external mouse shares the system pointer and may be affected during the hold.
+Protection starts on the first eligible touch, before the movement threshold. Kenar holds the pointer at its starting position and blocks new button presses with their matching drags and releases. An existing drag continues. By default, a second finger or a swipe away from the edge cancels the gesture. An external mouse shares the system pointer and may be affected during the hold.
 
 Lifting your finger releases the pointer immediately. After a recognised swipe or an assigned corner touch, Kenar blocks delayed clicks for another 60 ms. A new centre touch ends that interval. If touch data stops arriving, the hold expires after 125 ms.
 
@@ -120,6 +120,20 @@ Use **Profiles → Add starter profiles** to add missing profiles later. Put the
 Mode, pointer protection, the on-screen indicator, the saved layout and preferences under **Gestures** and **Devices** apply across apps.
 
 ## Settings
+
+### Side swipes
+
+Choose the finger count for the left and right trackpad edges in **Settings → Gestures → Side swipes**.
+
+| Mode | Side edge controls |
+| --- | --- |
+| One finger (default) | Use one finger. Two fingers scroll normally. |
+| Two fingers | Slide two fingers together. A single finger leaves the pointer free. |
+| Both | Either a one-finger or a stacked two-finger swipe works. |
+
+For a two-finger swipe, enable pointer protection, then place one finger above the other inside the same side strip. Slide both together up or down. Lift both before the next gesture. The midpoint sets the swipe start area. The selected mode applies across profiles and preserves each profile’s width, direction, sensitivity and actions.
+
+Top and bottom swipes, corner taps, Magic Mouse and Scale keep their existing behavior. Two-finger recognition depends on the private macOS trackpad contact layout. Choose **One finger** to disable it.
 
 ### General
 

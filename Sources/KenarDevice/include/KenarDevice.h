@@ -6,6 +6,10 @@
 // The generation identifies frames from an old session.
 typedef void (*KNHandler)(uint64_t generation, int32_t count, int32_t path,
                           float x, float y, double uptime);
+// An optional trackpad-only callback for a validated two-contact frame.
+// Invalid or extra contacts still use the ordinary cancellation path.
+typedef void (*KNPairHandler)(uint64_t generation, int32_t first, float x, float y,
+                              int32_t second, float x2, float y2, double uptime);
 enum KNResult { KNReady, KNMissingAPI, KNNoPad, KNStartFailed };
 enum KNDeviceMask { KNExternalTrackpad = 1, KNMagicMouse = 2, KNBuiltInTrackpad = 4 };
 
@@ -13,6 +17,7 @@ enum KNDeviceMask { KNExternalTrackpad = 1, KNMagicMouse = 2, KNBuiltInTrackpad 
 // device flags. KNReady means at least one device started, not necessarily all.
 enum KNResult KNStart(uint64_t generation, KNHandler handler);
 enum KNResult KNStartForDevice(uint64_t generation, KNHandler handler, int32_t extras);
+enum KNResult KNStartWithPairs(uint64_t generation, KNHandler handler, int32_t extras, KNPairHandler pair, KNHandler mouse);
 int32_t KNActiveDevices(void);
 int32_t KNAvailableDevices(int32_t extras);
 void KNStop(void);

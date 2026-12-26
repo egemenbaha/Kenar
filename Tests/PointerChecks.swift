@@ -47,6 +47,17 @@ import EdgeCore
             check(!gate.suppress(.down(b), at: 5.03), "missing up cannot block next press")
             check(!gate.suppress(.drag(b), at: 5.04), "missing up cannot block next drag")
         }
+        var scroll = PointerGate()
+        scroll.update(protect: true, confirmed: true, lifted: false, at: 1)
+        check(!scroll.suppressScroll(momentum: false, at: 1.01), "ordinary one-finger slide")
+        scroll.update(protect: true, confirmed: true, lifted: false, at: 2, stackedSwipe: true)
+        check(scroll.suppressScroll(momentum: false, at: 2.01), "stacked slide consumes scroll")
+        check(!scroll.suppressScroll(momentum: false, at: 2.14), "lost frame expires")
+        scroll.update(protect: false, confirmed: false, lifted: true, at: 2.04)
+        check(scroll.suppressScroll(momentum: true, at: 2.05), "stacked momentum")
+        check(!scroll.suppressScroll(momentum: false, at: 2.05), "new scroll allowed")
+        scroll.update(protect: false, confirmed: false, lifted: false, at: 2.06, stackedSwipe: true)
+        check(!scroll.suppressScroll(momentum: true, at: 2.07), "centre gesture clears momentum")
         print("PASS · \(count) pointer checks")
     }
 }

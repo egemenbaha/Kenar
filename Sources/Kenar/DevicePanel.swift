@@ -47,6 +47,24 @@ private struct SwitchRow: View {
     }
 }
 
+private extension SideFingers {
+    var label: String {
+        switch self {
+        case .one: "One finger"
+        case .two: "Two fingers"
+        case .both: "Both"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .one: "Slide one finger along either side. Two fingers scroll normally."
+        case .two: "Stack two fingers vertically on the same side and slide together. One finger moves the pointer."
+        case .both: "Swipe with one finger or slide two fingers together, one above the other."
+        }
+    }
+}
+
 struct FeelPanel: View {
     @ObservedObject var model: Session
 
@@ -75,6 +93,19 @@ struct FeelPanel: View {
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 9)
+            TableRule()
+            Text("Side swipes")
+                .font(.boldRoman(16)).padding(.top, 9)
+            TypeTabs(labels: SideFingers.allCases.map(\.label),
+                     selected: SideFingers.allCases.firstIndex(of: model.feel.sideFingers)) { index in
+                model.changeSideFingers(SideFingers.allCases[index])
+            }
+            .padding(.vertical, 7)
+            Text(!model.wantsPointer && model.feel.sideFingers != .one
+                 ? "Turn on pointer protection in General to use two fingers."
+                 : model.feel.sideFingers.hint)
+                .font(.roman(15)).foregroundStyle(Color.soft)
+                .fixedSize(horizontal: false, vertical: true).padding(.bottom, 9)
             TableRule()
             SwitchRow(title: "Require Fn or Control to start a swipe", isOn: model.toggle(\.gated))
             SwitchRow(title: "Precision mode (quarter speed)", isOn: model.toggle(\.precision))

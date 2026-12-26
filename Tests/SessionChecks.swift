@@ -119,6 +119,15 @@ struct SessionChecks {
         precondition(updated.options == personal && updated.cornerOptions == original.cornerOptions)
         precondition(updated.savedEdges == personal && Session.listening == nil)
         precondition(updated.feel == Feel())
+        precondition(updated.feel.sideFingers == .one)
+        precondition(Feel(values: ["stackedEdges": true]).sideFingers == .both)
+        precondition(Feel(values: ["stackedEdges": false]).sideFingers == .one)
+        precondition(Feel(values: ["sideFingers": "invalid"]).sideFingers == .one)
+        precondition(Feel(values: ["sideFingers": "two", "stackedEdges": true]).sideFingers == .two)
+        for choice in [SideFingers.two, .both, .one] {
+            updated.changeSideFingers(choice)
+            precondition(Session(defaults: store).feel.sideFingers == choice)
+        }
         updated.changeBand(.lowerHalf)
         updated.changeFeel(\.gated, to: true)
         updated.changeFeel(\.precision, to: true)

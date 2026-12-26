@@ -9,7 +9,7 @@ flags=(-target "$target" -swift-version 6 -module-cache-path "$build/cache" -I "
 swiftc "${flags[@]}" -parse-as-library -module-name EdgeCore -emit-module -emit-module-path "$build/EdgeCore.swiftmodule" -emit-object Sources/EdgeCore/*.swift -o "$build/EdgeCore.o"
 swiftc "${flags[@]}" "$build/EdgeCore.o" Tests/Checks/main.swift -o "$build/KenarChecks"
 "$build/KenarChecks"
-for suite in PointerChecks CornerChecks SettingsChecks WindowChecks DirectionalChecks FocusChecks RightEdgeChecks ScaleChecks ObjectChecks DirectChecks TimelineChecks; do
+for suite in StackedChecks PointerChecks CornerChecks SettingsChecks WindowChecks DirectionalChecks FocusChecks RightEdgeChecks ScaleChecks ObjectChecks DirectChecks TimelineChecks; do
     swiftc "${flags[@]}" -parse-as-library "$build/EdgeCore.o" "Tests/$suite.swift" -o "$build/$suite"
     "$build/$suite"
 done

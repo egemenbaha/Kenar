@@ -8,8 +8,8 @@
 #include <sys/sysctl.h>
 #include <time.h>
 
-// Only the prefix of a single contact is read. In particular we never assume
-// a stride when several contacts are present. Fail closed on unfamiliar states.
+// The normal path reads only the first contact prefix. The opt-in pair
+// path below validates the second prefix before forwarding scalar values.
 typedef struct {
     int32_t frame;
     double timestamp;
@@ -80,6 +80,8 @@ typedef struct {
 } ForceRegistration;
 typedef struct {
     KNHandler handler;
+    KNPairHandler pair;
+    KNHandler mouse;
     uint64_t generation;
     uintptr_t tokens[slotCount];
     bool down[slotCount];
@@ -136,7 +138,8 @@ static bool loadPad(void) {
 
 // Serialized under lock. A surface that was already touching while another
 // owned a stroke must lift before it can start a stroke of its own.
-static void routeFrame(uintptr_t token, int32_t count, int32_t path, float x, float y, double now) {
+static void routeFrame(uintptr_t token, int32_t count, int32_t path, float x, float y, double now,
+                       const ContactPrefix *pair) {
     if (!routing.handler || !token) return;
     int slot = 0;
     while (slot < slotCount && routing.tokens[slot] != token) ++slot;
@@ -159,7 +162,26 @@ static void routeFrame(uintptr_t token, int32_t count, int32_t path, float x, fl
     }
     routing.ownerTime = now;
     if (!count) routing.owner = -1;
-    routing.handler(routing.generation, count, path, x, y, now);
+    if (pair && routing.pair && kinds[slot] != KNMagicMouse && !routing.scale.handler &&
+        (pair->phase >= 1 && pair->phase <= 4)) {
+        // MultitouchSupport LP64 trackpad frame records are 96 bytes apart.
+        // Never index a short prefix as an array or retain the native buffer.
+        ContactPrefix other;
+        memcpy(&other, (const unsigned char *)pair + 96, sizeof(other));
+        // A second finger can appear as hovering before both are touching.
+        // Wait for contact instead of permanently cancelling the fresh pair.
+        if (other.phase >= 1 && other.phase <= 4 && (pair->phase <= 2 || other.phase <= 2)) return;
+        if ((other.phase == 3 || other.phase == 4) && pair->path != other.path &&
+            pair->frame == other.frame && pair->x >= 0 && pair->x <= 1 && pair->y >= 0 && pair->y <= 1 &&
+            other.x >= 0 && other.x <= 1 && other.y >= 0 && other.y <= 1) {
+            routing.pair(routing.generation, pair->path, pair->x, pair->y,
+                         other.path, other.x, other.y, now);
+            return;
+        }
+    }
+    // Magic Mouse is single-touch here, independent of trackpad preferences.
+    KNHandler send = kinds[slot] == KNMagicMouse && routing.mouse ? routing.mouse : routing.handler;
+    send(routing.generation, count, path, x, y, now);
 }
 
 // Independent of normal gesture arbitration. No external, stale or synthetic
@@ -200,7 +222,7 @@ static void onFrame(Pad pad, const ContactPrefix *touch, size_t n, double timest
     }
     os_unfair_lock_lock(&lock);
     double now = (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9;
-    routeFrame((uintptr_t)token, count, path, x, y, now);
+    routeFrame((uintptr_t)token, count, path, x, y, now, n == 2 ? touch : NULL);
     if (routing.scale.handler) scaleFrame(pad, (uintptr_t)token, touch, count, path, x, y, now);
     os_unfair_lock_unlock(&lock);
 }
@@ -350,12 +372,16 @@ enum KNResult KNStart(uint64_t generation, KNHandler handler) {
 }
 
 enum KNResult KNStartForDevice(uint64_t generation, KNHandler handler, int32_t extras) {
+    return KNStartWithPairs(generation, handler, extras, NULL, NULL);
+}
+
+enum KNResult KNStartWithPairs(uint64_t generation, KNHandler handler, int32_t extras, KNPairHandler pair, KNHandler mouse) {
     KNStop();
     if (!handler || (extras & ~(KNExternalTrackpad | KNMagicMouse))) return KNStartFailed;
     if (!loadPad()) return KNMissingAPI;
     CFArrayRef list = mt.list();
     if (!list) return KNNoPad;
-    Routing next = { .handler = handler, .generation = generation, .owner = -1, .previous = -1 };
+    Routing next = { .handler = handler, .pair = pair, .mouse = mouse, .generation = generation, .owner = -1, .previous = -1 };
     enum KNResult status = KNNoPad;
     for (CFIndex index = 0; index < CFArrayGetCount(list); ++index) {
         Pad pad = CFArrayGetValueAtIndex(list, index);

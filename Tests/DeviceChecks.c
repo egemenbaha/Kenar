@@ -244,6 +244,56 @@ static void checkFrames(void) {
     emit(laptop, NULL, 0);
 }
 
+static int pairs, mouseFrames;
+static void captureMouse(uint64_t generation, int32_t count, int32_t path,
+                         float x, float y, double uptime) {
+    ++mouseFrames;
+    capture(generation, count, path, x, y, uptime);
+}
+static void capturePair(uint64_t token, int32_t a, float x, float y,
+                        int32_t b, float x2, float y2, double time) {
+    assert(token == 42 && time > 0 && a == 7 && b == 9);
+    assert(x == .01f && y == .30f && x2 == .02f && y2 == .54f);
+    ++pairs;
+}
+
+static void checkPairs(void) {
+    _Alignas(8) unsigned char raw[192] = {0};
+    ContactPrefix a = {.frame=22, .phase=3, .path=7, .x=.01f, .y=.30f};
+    ContactPrefix b = {.frame=22, .phase=4, .path=9, .x=.02f, .y=.54f};
+    memcpy(raw, &a, sizeof(a));
+    memcpy(raw + 96, &b, sizeof(b));
+    assert(KNStartWithPairs(42, capture, 3, capturePair, captureMouse) == KNReady);
+    int prior = seen;
+    b.phase = 2; memcpy(raw + 96, &b, sizeof(b));
+    emit(laptop, raw, 2);
+    assert(pairs == 0 && seen == prior);
+    b.phase = 4; memcpy(raw + 96, &b, sizeof(b));
+    emit(laptop, raw, 2);
+    assert(pairs == 1);
+    emit(laptop, raw, 3);
+    assert(pairs == 1 && contacts == 2);
+    emit(laptop, NULL, 0);
+    assert(mouseFrames == 0);
+    emit(mouse, raw, 2);
+    assert(mouseFrames == 1);
+    assert(pairs == 1 && contacts == 2);
+    emit(mouse, NULL, 0);
+    emit(external, raw, 2);
+    assert(pairs == 2);
+    b.phase = 5; memcpy(raw + 96, &b, sizeof(b));
+    emit(external, raw, 2);
+    assert(pairs == 2 && contacts == 2);
+    b.phase = 4; b.x = NAN; memcpy(raw + 96, &b, sizeof(b));
+    emit(external, raw, 2);
+    assert(pairs == 2 && contacts == 2);
+    emit(external, NULL, 0);
+    assert(KNStartForDevice(42, capture, 3) == KNReady);
+    emit(laptop, &a, 2); // Opt-out must not read any second record.
+    assert(pairs == 2 && contacts == 2);
+    emit(laptop, NULL, 0);
+}
+
 static void checkArbitration(void) {
     ContactPrefix a = {.phase = 4, .path = 1}, b = {.phase = 4, .path = 2};
     emit(laptop, &a, 1);
@@ -525,6 +575,7 @@ int main(void) {
     checkIdentification();
     checkSelection();
     checkFrames();
+    checkPairs();
     checkArbitration();
     checkScale();
     checkCentroids();

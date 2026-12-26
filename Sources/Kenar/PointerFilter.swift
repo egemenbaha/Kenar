@@ -42,7 +42,8 @@ import EdgeCore
                 number = Int(event.getIntegerValueField(.mouseEventButtonNumber))
             default: number = 0
             }
-            let drop = MainActor.assumeIsolated { filter.handle(type, button: number) }
+            let momentum = type == .scrollWheel && event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0
+            let drop = MainActor.assumeIsolated { filter.handle(type, button: number, momentum: momentum) }
             return drop ? nil : Unmanaged.passUnretained(event)
         }
         func makeTap(_ location: CGEventTapLocation) -> CFMachPort? {
@@ -62,7 +63,7 @@ import EdgeCore
         return installed
     }
 
-    private func handle(_ type: CGEventType, button: Int) -> Bool {
+    private func handle(_ type: CGEventType, button: Int, momentum: Bool) -> Bool {
         let kind: PointerGate.Event
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
@@ -72,7 +73,7 @@ import EdgeCore
             if type == .tapDisabledByTimeout, let port { CGEvent.tapEnable(tap: port, enable: true) }
             if !installed { onFailure?() }
             return false
-        case .scrollWheel: return suppressScroll && holding
+        case .scrollWheel: return (suppressScroll && holding) || gate.suppressScroll(momentum: momentum, at: now)
         case .mouseMoved: kind = .move
         case .leftMouseDown, .rightMouseDown, .otherMouseDown: kind = .down(button)
         case .leftMouseUp, .rightMouseUp, .otherMouseUp: kind = .up(button)
@@ -88,7 +89,8 @@ import EdgeCore
     }
 
     func follow(_ sample: Sample, protect: Bool, confirmed: Bool, adjusting: Bool) -> CursorPin.Result? {
-        gate.update(protect: protect, confirmed: confirmed, lifted: sample.count == 0, at: sample.time)
+        gate.update(protect: protect, confirmed: confirmed, lifted: sample.count == 0, at: sample.time,
+                    stackedSwipe: sample.count == 2 && sample.second != nil)
         if protect {
             pin.hold(frameTime: sample.time)
             slide = slide || adjusting

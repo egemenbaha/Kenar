@@ -7,6 +7,13 @@ public struct PointerGate: Sendable {
 
     private var last: Double?
     private var committed = false
+    private var stacked = false
+    private var momentumUntil = -Double.infinity
+
+    public func suppressScroll(momentum: Bool, at now: Double) -> Bool {
+        (stacked && holding(at: now)) || (momentum && now < momentumUntil)
+    }
+
     private var clickTail = -Double.infinity
     private var swallowed: Set<Int> = []
     private let lifetime = 0.125
@@ -20,8 +27,14 @@ public struct PointerGate: Sendable {
 
     /// The first eligible touch arms the gate before the adjustment threshold.
     /// Empty frames after the first lift must not extend the click tail.
-    public mutating func update(protect: Bool, confirmed: Bool, lifted: Bool, at now: Double) {
+    public mutating func update(protect: Bool, confirmed: Bool, lifted: Bool, at now: Double, stackedSwipe: Bool = false) {
         guard now.isFinite else { cancel(); return }
+        if stacked && committed && holding(at: now) && !protect {
+            momentumUntil = now + 0.8
+        } else if !lifted && !stacked {
+            momentumUntil = -.infinity
+        }
+        stacked = protect && stackedSwipe
         if protect {
             if !holding(at: now) { committed = false }
             committed = committed || confirmed
@@ -32,12 +45,16 @@ public struct PointerGate: Sendable {
             last = nil
             committed = false
         } else {
-            // Centre touches, swipes that turn inwards or multi-touch gestures.
-            cancel()
+            // A partial lift may finish a stacked slide before the final finger.
+            last = nil
+            committed = false
+            clickTail = -.infinity
         }
     }
 
     public mutating func cancel() {
+        stacked = false
+        momentumUntil = -.infinity
         last = nil
         committed = false
         clickTail = -.infinity
