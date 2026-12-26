@@ -209,7 +209,7 @@ if CommandLine.arguments.dropFirst().first == VideoSetup.origin {
     let mac = MacControls()
     print("Built-in display:", mac.read(.left) == nil ? "unavailable" : "readable")
     print("Output audio:", mac.read(.right) == nil ? "unavailable" : "readable")
-    print("Trackpad:", KNStart(1) { _, _, _, _, _, _ in }.rawValue)
+    print("Trackpad:", KNStart(1) { @Sendable _, _, _, _, _, _ in }.rawValue)
     Thread.sleep(forTimeInterval: 0.1)
     print("Stream:", KNRunning() ? "running" : "unavailable")
     KNStop()
